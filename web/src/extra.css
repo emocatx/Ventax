@@ -63,3 +63,13 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   .cols { grid-template-columns: 1fr; }
   .banner { font-size: 13px; }
 }
+
+/* Celular: formularios con filas que no deben salirse de la pantalla */
+@media (max-width: 720px) {
+  .row { flex-wrap: wrap; }
+  .row > label { min-width: 0; }
+  .row input, .row select { min-width: 0; width: 100%; }
+  .shiftrow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+  .shiftrow > input:first-child { grid-column: 1 / -1; }
+  .shiftrow input[type="time"] { min-width: 0; width: 100%; padding-left: 8px; padding-right: 6px; font-size: 14px; }
+}
