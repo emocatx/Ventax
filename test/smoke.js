@@ -118,6 +118,8 @@ assert.deepEqual([prev.summary.nuevo, prev.summary.actualizar, prev.summary.erro
 r = await call('/import/apply', { csv });                                                              // el dueño ya tiene el permiso
 assert.deepEqual([r.data.created, r.data.updated], [1, 1]);
 assert.equal((await call('/products/barcode/444')).data.price, 18.5);
+assert.equal((await call('/products/barcode/no-existe')).status, 404);
+assert.equal((await call('/products/barcode/no-existe?all=1')).status, 404);
 
 const today = new Date().toISOString().slice(0, 10);
 const rep = (await call(`/report?from=${today}&to=${today}&group=metodo`)).data;

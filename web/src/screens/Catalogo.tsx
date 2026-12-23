@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api } from '../api';
+import { api, ApiError } from '../api';
 import { useCan, useStore } from '../store';
 import { toastErr, useUi } from '../ui';
 import type { Product, Unit } from '../types';
@@ -38,7 +38,7 @@ export function Catalogo() {
         {canEdit && <button className="primary" onClick={() => setEditing({ p: null })}>+ Nuevo producto</button>}
       </div>
       <div className={canEdit ? 'grid2' : ''}>
-        {canEdit && <StockForm onDone={refreshAll} />}
+        {canEdit && <StockForm onDone={refreshAll} onCreate={(code) => setEditing({ p: null, code })} />}
         <div className="tablewrap">
           <table>
             <thead><tr><th>Producto</th><th>Código</th><th>Categoría</th><th>Unidad</th>{seeCost && <th className="n">Costo</th>}<th className="n">Precio</th><th>IVA</th><th className="n">Stock</th><th>Estado</th><th>Caduca</th><th /></tr></thead>
@@ -65,39 +65,80 @@ export function Catalogo() {
 }
 
 // ---- Entradas y salidas de almacén (escaneo directo) ----
-function StockForm({ onDone }: { onDone: () => void }) {
+// Un solo flujo con el código de barras: escaneas → ves qué producto es → registras entrada o salida.
+// Si el código no existe, ofrece crear el producto con ese mismo código.
+const ENTRADAS = [['entrada', 'Entrada (compra / reabasto)'], ['devolucion_cliente', 'Entrada: devolución de cliente']] as const;
+const SALIDAS = [['merma', 'Salida: merma / caducidad'], ['devolucion_proveedor', 'Salida: devolución a proveedor']] as const;
+function StockForm({ onDone, onCreate }: { onDone: () => void; onCreate: (code: string) => void }) {
   const empty = { barcode: '', type: 'entrada', qty: '', cost: '', note: '' };
   const [f, setF] = useState(empty);
   const [msg, setMsg] = useState('');
+  const [found, setFound] = useState<Product | null>(null);
+  const [missing, setMissing] = useState(false);
   const qtyRef = useRef<HTMLInputElement>(null);
+  const codeRef = useRef<HTMLInputElement>(null);
   const prefill = useUi((s) => s.stockPrefill);
+
+  const lookup = useCallback(async (raw: string) => {
+    const code = raw.trim();
+    if (!code) return;
+    try {
+      const p = await api<Product>('/products/barcode/' + encodeURIComponent(code) + '?all=1', { noPin: true });
+      setFound(p); setMissing(false); setMsg('');
+      setF((x) => ({ ...x, barcode: code, qty: x.qty || '1' }));
+      setTimeout(() => qtyRef.current?.select(), 30);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) { setFound(null); setMissing(true); setMsg(''); } else toastErr(e);
+    }
+  }, []);
+
   useEffect(() => {
     if (!prefill) return;
     setF({ ...empty, ...prefill });
     useUi.getState().set({ stockPrefill: null });
-    setTimeout(() => qtyRef.current?.focus(), 50);
+    void lookup(prefill.barcode);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [prefill]);
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!found) return void lookup(f.barcode);
     try {
-      const p = await api<Product>('/stock', { body: { barcode: f.barcode, type: f.type, qty: Number(f.qty), note: f.note, cost: f.cost === '' ? undefined : Number(f.cost) } });
-      setMsg(`${p.name}: stock ahora ${qtyFmt(p.stock)}`); setF({ ...empty, type: f.type }); onDone();
+      const p = await api<Product>('/stock', { body: { barcode: found.barcode ?? f.barcode, type: f.type, qty: Number(f.qty), note: f.note, cost: f.cost === '' ? undefined : Number(f.cost) } });
+      const salida = SALIDAS.some(([k]) => k === f.type);
+      setMsg(`${p.name}: ${salida ? '−' : '+'}${qtyFmt(Math.abs(Number(f.qty)))} · stock ahora ${qtyFmt(p.stock)}`);
+      setF({ ...empty, type: f.type }); setFound(null); setMissing(false); onDone();
+      setTimeout(() => codeRef.current?.focus(), 30);
     } catch (er) { toastErr(er); }
   };
   return (
     <form className="card form" onSubmit={(e) => void submit(e)}>
       <h3 style={{ margin: 0 }}>Entrada / salida de almacén</h3>
-      <input value={f.barcode} onChange={(e) => setF({ ...f, barcode: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); qtyRef.current?.focus(); } }} placeholder="Escanea código de barras" required aria-label="Código de barras" />
+      <input ref={codeRef} value={f.barcode} onChange={(e) => { setF({ ...f, barcode: e.target.value }); setFound(null); setMissing(false); }}
+        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void lookup(f.barcode); } }}
+        onBlur={() => { if (f.barcode.trim() && !found && !missing) void lookup(f.barcode); }}
+        placeholder="Escanea el código de barras" inputMode="numeric" autoComplete="off" required aria-label="Código de barras" />
+      {found && (
+        <div className="muted" role="status">
+          <b>{found.name}</b> · stock {qtyFmt(found.stock)} · {money(found.price)}{found.active ? '' : ' · DADO DE BAJA'}
+        </div>
+      )}
+      {missing && (
+        <div role="status">
+          <div className="muted">No hay ningún producto con el código <b>{f.barcode.trim()}</b>.</div>
+          <button type="button" className="primary" style={{ marginTop: 6 }} onClick={() => onCreate(f.barcode.trim())}>Crear producto con este código</button>
+        </div>
+      )}
       <select value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })} aria-label="Tipo de movimiento">
-        <option value="entrada">Entrada (compra / reabasto)</option><option value="merma">Merma / caducidad</option>
-        <option value="devolucion_proveedor">Devolución a proveedor</option><option value="devolucion_cliente">Devolución de cliente</option><option value="ajuste">Ajuste (+/−)</option>
+        <optgroup label="Entradas">{ENTRADAS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</optgroup>
+        <optgroup label="Salidas">{SALIDAS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</optgroup>
+        <optgroup label="Corrección"><option value="ajuste">Ajuste de inventario (+/−)</option></optgroup>
       </select>
       <input ref={qtyRef} type="number" step="any" value={f.qty} onChange={(e) => setF({ ...f, qty: e.target.value })} placeholder="Cantidad" required aria-label="Cantidad" />
       {f.type === 'entrada' && <input type="number" step="0.01" min="0" value={f.cost} onChange={(e) => setF({ ...f, cost: e.target.value })} placeholder="Costo de compra (opcional, actualiza el costo)" aria-label="Costo de compra" />}
       <input value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="Nota (opcional)" aria-label="Nota" />
-      <button className="primary">Registrar</button>
-      {msg && <div className="muted">{msg}</div>}
+      <button className="primary" disabled={missing}>Registrar</button>
+      {msg && <div className="muted" role="status">{msg}</div>}
     </form>
   );
 }

@@ -257,8 +257,9 @@ route('GET', '/api/products', ({ query, user }) => {
     return o;
   });
 });
-route('GET', '/api/products/barcode/([^/]+)', ({ params, user }) => {
-  const p = get('SELECT * FROM products WHERE barcode=? AND active=1', decodeURIComponent(params[0]));
+route('GET', '/api/products/barcode/([^/]+)', ({ params, query, user }) => {
+  // ?all=1 también encuentra productos dados de baja (para entradas de almacén o reactivarlos)
+  const p = get(`SELECT * FROM products WHERE barcode=?${query.get('all') === '1' ? '' : ' AND active=1'}`, decodeURIComponent(params[0]).trim());
   if (!p) throw new HttpError(404, 'Producto no encontrado');
   if (!can(user, 'productos') && !can(user, 'reportes')) delete p.cost;
   return p;
@@ -278,7 +279,7 @@ route('POST', '/api/products', ({ body, authorize }) => {
       return get('SELECT * FROM products WHERE id=?', r.lastInsertRowid);
     });
   } catch (e) {
-    if (/UNIQUE/.test(e.message)) throw bad('Ya existe un producto con ese código de barras');
+    if (/UNIQUE/.test(e.message)) throw bad('Ya existe un producto con ese código de barras (puede estar dado de baja: búscalo en el catálogo)');
     throw e;
   }
 });
@@ -297,7 +298,7 @@ route('PUT', '/api/products/(\\d+)', ({ params, body, authorize }) => {
       logPriceChange(before, p, who.name);
     });
   } catch (e) {
-    if (/UNIQUE/.test(e.message)) throw bad('Ya existe un producto con ese código de barras');
+    if (/UNIQUE/.test(e.message)) throw bad('Ya existe un producto con ese código de barras (puede estar dado de baja: búscalo en el catálogo)');
     throw e;
   }
   return get('SELECT * FROM products WHERE id=?', id);
