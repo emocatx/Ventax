@@ -6,7 +6,7 @@ import { db, get, all, run, tx, getSettings, setSettings, GIROS, ENCARGADO_PERMS
 import { dashboard, stockAlerts, expiryAlerts, ask } from './analytics.js';
 import { PIN_RE, hashPin, checkPin, permsOf, can, pinInUse, login, logout, sessionUser, authorizerByPin, publicEmployee } from './auth.js';
 import { buildPlan } from './importer.js';
-import { salesReport, reportCSV } from './reports.js';
+import { salesReport, reportCSV, terminalTotals } from './reports.js';
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC = path.resolve(import.meta.dirname, '..', 'public');
@@ -54,9 +54,10 @@ function shiftSummary(id) {
   const cin = get(`SELECT COALESCE(SUM(amount),0) t FROM cash_moves WHERE shift_id=? AND type='in'`, id).t;
   const cout = get(`SELECT COALESCE(SUM(amount),0) t FROM cash_moves WHERE shift_id=? AND type='out'`, id).t;
   const tickets = get('SELECT COUNT(*) n FROM sales WHERE shift_id=?', id).n;
+  const by_terminal = terminalTotals('s.shift_id=?', [id], 'r.shift_id=?', [id]);
   const expected = s.opening_float + by.efectivo + cin - cout;
   for (const m of METHODS) by[m] = r2(by[m]);
-  return { shift: shiftView(s), by_method: by, refunds: r2(refunds), cash_in: cin, cash_out: cout, tickets, expected_cash: r2(expected) };
+  return { shift: shiftView(s), by_method: by, by_terminal, refunds: r2(refunds), cash_in: cin, cash_out: cout, tickets, expected_cash: r2(expected) };
 }
 
 function validateProduct(b, partial = false) {
@@ -181,6 +182,28 @@ route('POST', '/api/settings', ({ body, need }) => {
     }
   });
   return { settings: getSettings(), shift_defs: shiftDefs() };
+});
+
+// Terminales de tarjeta (BBVA, Mercado Pago, etc.): solo un registro para saber en cuál se cobró cada venta.
+route('GET', '/api/terminals', () => all('SELECT id, name, active FROM terminals ORDER BY active DESC, name'));
+route('POST', '/api/terminals', ({ body, need }) => {
+  need('ajustes');
+  const name = String(body.name || '').trim();
+  if (!name) throw bad('Escribe el nombre de la terminal (por ejemplo "BBVA caja 1")');
+  if (name.length > 40) throw bad('El nombre es muy largo (máximo 40 caracteres)');
+  try { const r = run('INSERT INTO terminals(name) VALUES(?)', name); return get('SELECT id, name, active FROM terminals WHERE id=?', r.lastInsertRowid); }
+  catch (e) { if (/UNIQUE/.test(e.message)) throw bad('Ya existe una terminal con ese nombre'); throw e; }
+});
+route('PUT', '/api/terminals/(\\d+)', ({ params, body, need }) => {
+  need('ajustes');
+  const t = get('SELECT * FROM terminals WHERE id=?', Number(params[0]));
+  if (!t) throw new HttpError(404, 'Terminal no encontrada');
+  const name = body.name !== undefined ? String(body.name).trim() : t.name;
+  if (!name || name.length > 40) throw bad('Nombre inválido (1 a 40 caracteres)');
+  const active = body.active !== undefined ? (body.active ? 1 : 0) : t.active;
+  try { run('UPDATE terminals SET name=?, active=? WHERE id=?', name, active, t.id); }
+  catch (e) { if (/UNIQUE/.test(e.message)) throw bad('Ya existe una terminal con ese nombre'); throw e; }
+  return get('SELECT id, name, active FROM terminals WHERE id=?', t.id);
 });
 
 route('POST', '/api/backup', ({ need }) => { need('ajustes'); return { file: backup() }; });
@@ -368,7 +391,7 @@ route('GET', '/api/shifts', ({ need }) => {
 
 // Ventas
 function saleDetail(id) {
-  const sale = get('SELECT s.*, sh.cashier, e.name authorized_name FROM sales s JOIN shifts sh ON sh.id=s.shift_id LEFT JOIN employees e ON e.id=s.authorized_by WHERE s.id=?', id);
+  const sale = get('SELECT s.*, sh.cashier, e.name authorized_name, (SELECT name FROM terminals WHERE id=s.terminal_id) terminal_name FROM sales s JOIN shifts sh ON sh.id=s.shift_id LEFT JOIN employees e ON e.id=s.authorized_by WHERE s.id=?', id);
   if (!sale) throw new HttpError(404, 'Venta no encontrada');
   const items = all(`SELECT si.*, COALESCE((SELECT SUM(ri.qty) FROM return_items ri WHERE ri.sale_item_id=si.id),0) returned FROM sale_items si WHERE si.sale_id=?`, id);
   return { ...sale, items, business: getSettings().business_name };
@@ -398,6 +421,15 @@ route('POST', '/api/sales', ({ body, user, authorize }) => {
       discount = d.type === 'pct' ? r2(gross * num(d.value, 'descuento', { min: 0, max: 100 }) / 100) : r2(num(d.value, 'descuento', { min: 0 }));
       if (discount > gross) throw bad('El descuento no puede ser mayor al total');
     }
+    // Cobro con tarjeta: si hay terminales registradas, se pide cuál se usó y su número de autorización.
+    let terminalId = null, authCode = null;
+    if (body.method === 'tarjeta' && get('SELECT 1 FROM terminals WHERE active=1')) {
+      const term = get('SELECT * FROM terminals WHERE id=? AND active=1', Number(body.terminal_id));
+      if (!term) throw bad('Elige la terminal con la que se cobró');
+      authCode = String(body.auth_code || '').trim().toUpperCase();
+      if (!/^[A-Z0-9]{4,12}$/.test(authCode)) throw bad('Escribe el número de autorización del voucher (4 a 12 letras o números)');
+      terminalId = term.id;
+    }
     const total = r2(gross - discount);
     const factor = gross ? total / gross : 0;
     let paidSum = 0;
@@ -415,8 +447,8 @@ route('POST', '/api/sales', ({ body, user, authorize }) => {
       if (received < total) throw bad('El efectivo recibido es menor al total');
       change = r2(received - total);
     }
-    const r = run(`INSERT INTO sales(shift_id,employee_id,total,subtotal,tax,discount,discount_reason,authorized_by,method,cash_received,change_given) VALUES(?,?,?,?,?,?,?,?,?,?,?)`,
-      shift.id, user.id, total, r2(total - tax), tax, discount, reason, authorizedBy, body.method, received, change);
+    const r = run(`INSERT INTO sales(shift_id,employee_id,total,subtotal,tax,discount,discount_reason,authorized_by,method,cash_received,change_given,terminal_id,auth_code) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      shift.id, user.id, total, r2(total - tax), tax, discount, reason, authorizedBy, body.method, received, change, terminalId, authCode);
     for (const l of calc) {
       run('INSERT INTO sale_items(sale_id,product_id,name,qty,price,cost,tax_rate,net,tax,paid) VALUES(?,?,?,?,?,?,?,?,?,?)', r.lastInsertRowid, l.p.id, l.p.name, l.qty, l.p.price, l.p.cost, l.p.tax_rate, l.net, l.tax, l.paid);
       applyStock(l.p.id, 'venta', l.qty, `Venta #${r.lastInsertRowid}`);

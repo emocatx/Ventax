@@ -1,10 +1,40 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api, PERM_LABEL } from '../api';
 import { useStore } from '../store';
 import { toastErr } from '../ui';
 import { Title } from './Placeholder';
+import type { Terminal } from '../types';
 
 type Row = { id?: number; name: string; start: string; end: string };
+
+function Terminales() {
+  const [list, setList] = useState<Terminal[]>([]);
+  const [name, setName] = useState('');
+  const load = useCallback(() => { api<Terminal[]>('/terminals').then(setList).catch(toastErr); }, []);
+  useEffect(() => { load(); }, [load]);
+  const add = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try { await api('/terminals', { body: { name } }); setName(''); load(); } catch (er) { toastErr(er); }
+  };
+  const toggle = async (t: Terminal) => { try { await api(`/terminals/${t.id}`, { method: 'PUT', body: { active: !t.active } }); load(); } catch (er) { toastErr(er); } };
+  return (
+    <div className="card form narrow" style={{ marginTop: 16 }}>
+      <h3 style={{ margin: 0 }}>Terminales de tarjeta</h3>
+      <p className="muted" style={{ margin: 0 }}>Registra tus terminales (por ejemplo «BBVA caja 1»). Al cobrar con tarjeta, el cajero elige la terminal y captura el número de autorización del voucher, y el corte separa el total por terminal. Sin terminales registradas, se cobra como antes.</p>
+      {list.map((t) => (
+        <div className="row" key={t.id} style={{ alignItems: 'center' }}>
+          <span className="grow" style={t.active ? undefined : { opacity: 0.5, textDecoration: 'line-through' }}>{t.name}</span>
+          <button type="button" className="ghost" onClick={() => void toggle(t)}>{t.active ? 'Desactivar' : 'Activar'}</button>
+        </div>
+      ))}
+      {!list.length && <p className="muted" style={{ margin: 0 }}>Aún no hay terminales.</p>}
+      <form className="row" onSubmit={(e) => void add(e)}>
+        <input className="grow" value={name} onChange={(e) => setName(e.target.value)} placeholder="Nombre de la terminal" maxLength={40} aria-label="Nombre de la terminal" />
+        <button className="primary" disabled={!name.trim()}>Agregar</button>
+      </form>
+    </div>
+  );
+}
 
 export function Ajustes() {
   const { settings, giros, shiftDefs, encargadoPerms } = useStore();
@@ -70,6 +100,7 @@ export function Ajustes() {
         <div className="row"><button className="primary grow">Guardar</button><button type="button" onClick={() => void backup()}>Copia ahora</button></div>
         {saved && <div className="up">Guardado</div>}
       </form>
+      <Terminales />
     </>
   );
 }

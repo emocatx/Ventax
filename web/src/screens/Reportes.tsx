@@ -9,6 +9,7 @@ interface Report {
   from: string; to: string; group: string;
   cascade: { gross: number; discounts: number; returns: number; net: number; tax: number; net_without_tax: number; tickets: number; returns_count: number; avg_ticket: number; margin: number };
   by_method: { k: string; tickets: number; total: number }[];
+  by_terminal?: { name: string; tickets: number; total: number }[];
   rows: Record<string, string | number>[];
 }
 type Preset = 'hoy' | 'ayer' | '7d' | 'mes' | 'rango';
@@ -83,6 +84,7 @@ export function Reportes() {
             <div className="card"><h3 style={{ marginTop: 0 }}>Por método de pago</h3><table><tbody>
               {rep.by_method.map((m) => <tr key={m.k}><td>{m.k}</td><td className="n">{m.tickets} tickets</td><td className="n">{money(m.total)}</td></tr>)}
               {!rep.by_method.length && <tr><td className="muted">Sin ventas</td></tr>}
+              {(rep.by_terminal ?? []).map((t) => <tr key={t.name}><td className="muted">&nbsp;&nbsp;↳ tarjeta · {t.name}</td><td className="n muted">{t.tickets} tickets</td><td className="n muted">{money(t.total)}</td></tr>)}
             </tbody></table></div>
           </div>
           <h3>Detalle por {GROUPS[group].toLowerCase()}</h3>

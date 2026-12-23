@@ -3,7 +3,7 @@ import { AnimatePresence, animate, motion } from 'motion/react';
 import { api, ApiError } from '../api';
 import { cartTotals, useStore, useCan } from '../store';
 import { useSearch } from '../search';
-import type { Method, Product, Sale } from '../types';
+import type { Method, Product, Sale, Terminal } from '../types';
 import { UNIT, initials, money, qtyFmt, tint } from '../util';
 import { Modal } from '../components/Modal';
 import { Title } from './Placeholder';
@@ -263,14 +263,31 @@ function PayDialog({ method, onClose, onDone }: { method: Method | null; onClose
   const [m, setM] = useState<Method>('efectivo');
   const [recv, setRecv] = useState('');
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (method) { setM(method); setRecv(String(total)); } }, [method, total]);
+  const [terminals, setTerminals] = useState<Terminal[]>([]);
+  const [termId, setTermId] = useState('');
+  const [auth, setAuth] = useState('');
+  useEffect(() => { if (method) { setM(method); setRecv(String(total)); setAuth(''); } }, [method, total]);
+  useEffect(() => {
+    if (!method) return;
+    api<Terminal[]>('/terminals').then((l) => {
+      const act = l.filter((t) => t.active);
+      setTerminals(act);
+      let last = ''; try { last = localStorage.getItem('ventax_terminal') ?? ''; } catch { /* sin almacenamiento */ }
+      setTermId(act.find((t) => String(t.id) === last)?.id.toString() ?? (act.length === 1 ? String(act[0].id) : ''));
+    }).catch(() => setTerminals([]));
+  }, [method]);
+  const needsCard = m === 'tarjeta' && terminals.length > 0;
 
   const confirm = async () => {
+    if (needsCard && !termId) { useStore.getState().showToast('Elige la terminal con la que se cobró', true); return; }
+    if (needsCard && !/^[A-Za-z0-9]{4,12}$/.test(auth.trim())) { useStore.getState().showToast('Escribe el número de autorización del voucher (4 a 12 letras o números)', true); return; }
     setBusy(true);
     try {
       const sale = await api<Sale>('/sales', { body: {
         method: m, cash_received: m === 'efectivo' ? Number(recv) : undefined, discount: discount ?? undefined,
+        terminal_id: needsCard ? Number(termId) : undefined, auth_code: needsCard ? auth.trim() : undefined,
         items: cart.map((l) => ({ product_id: l.product.id, qty: l.qty })) } });
+      if (needsCard) { try { localStorage.setItem('ventax_terminal', termId); } catch { /* ignorar */ } }
       useStore.getState().clearCart();
       onDone(sale);
     } catch (e) { const msg = err(e); if (msg) useStore.getState().showToast(msg, true); }
@@ -292,6 +309,16 @@ function PayDialog({ method, onClose, onDone }: { method: Method | null; onClose
             {[50, 100, 200, 500, 1000].filter((v) => v >= total).slice(0, 4).map((v) => <button key={v} onClick={() => setRecv(String(v))}>{money(v)}</button>)}
           </div>
           <div className="bigline"><span>Cambio</span><b>{money(Math.max(0, Number(recv) - total))}</b></div>
+        </div>
+      )}
+      {needsCard && (
+        <div className="form" style={{ marginTop: 12 }}>
+          <label>Terminal<select value={termId} onChange={(e) => setTermId(e.target.value)}>
+            <option value="">Elige la terminal…</option>
+            {terminals.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+          </select></label>
+          <label>No. de autorización (del voucher)<input value={auth} onChange={(e) => setAuth(e.target.value)} maxLength={12} autoCapitalize="characters" autoComplete="off" placeholder="Ej. 123456" onKeyDown={(e) => { if (e.key === 'Enter') void confirm(); }} /></label>
+          <p className="muted" style={{ margin: 0 }}>Cobra primero en la terminal; confirma aquí solo si se aprobó.</p>
         </div>
       )}
       <div className="row" style={{ marginTop: 14 }}><button className="ghost" onClick={onClose}>Cancelar</button><button className="primary big" disabled={busy} onClick={() => void confirm()}>Confirmar</button></div>
@@ -321,7 +348,7 @@ function TicketDialog({ sale, onClose }: { sale: Sale | null; onClose: () => voi
             <hr />
             {sale.discount > 0 && <div className="r"><span>Descuento</span><span>−{money(sale.discount)}</span></div>}
             <div className="r"><span>Subtotal sin IVA</span><span>{money(sale.subtotal)}</span></div><div className="r"><span>IVA</span><span>{money(sale.tax)}</span></div>
-            <div className="r"><b>TOTAL</b><b>{money(sale.total)}</b></div><div className="r"><span>Pago: {sale.method}</span><span /></div>
+            <div className="r"><b>TOTAL</b><b>{money(sale.total)}</b></div><div className="r"><span>Pago: {sale.method}</span><span /></div>{sale.terminal_name && <div className="r"><span>Terminal: {sale.terminal_name}</span><span>Aut. {sale.auth_code}</span></div>}
             {sale.method === 'efectivo' && <><div className="r"><span>Recibido</span><span>{money(sale.cash_received)}</span></div><div className="r"><span>Cambio</span><span>{money(sale.change_given)}</span></div></>}
             <hr /><div className="c">¡Gracias por su compra!</div>
           </div>

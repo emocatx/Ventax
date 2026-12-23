@@ -3,6 +3,18 @@ import { all, get } from './db.js';
 
 const r2 = (n) => Math.round((n || 0) * 100) / 100;
 
+// Cobros con tarjeta agrupados por terminal (neto de las devoluciones de esas ventas).
+export function terminalTotals(saleWhere, saleParams, retWhere, retParams) {
+  const nm = `COALESCE((SELECT name FROM terminals WHERE id=s.terminal_id), 'Sin terminal')`;
+  const map = new Map();
+  for (const x of all(`SELECT ${nm} name, COUNT(*) tickets, SUM(s.total) total FROM sales s WHERE s.method='tarjeta' AND ${saleWhere} GROUP BY 1`, ...saleParams)) map.set(x.name, { name: x.name, tickets: x.tickets, total: x.total });
+  for (const x of all(`SELECT ${nm} name, SUM(r.total) total FROM returns r JOIN sales s ON s.id=r.sale_id WHERE r.method='tarjeta' AND ${retWhere} GROUP BY 1`, ...retParams)) {
+    const e = map.get(x.name) || { name: x.name, tickets: 0, total: 0 };
+    e.total -= x.total; map.set(x.name, e);
+  }
+  return [...map.values()].map((e) => ({ ...e, total: r2(e.total) })).sort((a, b) => a.name.localeCompare(b.name));
+}
+
 export function salesReport({ from, to, group = 'dia' }) {
   const W = `date(s.created_at) BETWEEN ? AND ?`;
   const t = get(`SELECT COUNT(*) n, COALESCE(SUM(total+COALESCE(discount,0)),0) gross, COALESCE(SUM(discount),0) disc, COALESCE(SUM(tax),0) tax, COALESCE(SUM(total),0) total
@@ -41,7 +53,8 @@ export function salesReport({ from, to, group = 'dia' }) {
     rows = rows.map((x) => ({ key: x.k || '(sin categoría)', qty: r2(x.qty - (rets.get(x.k)?.qty || 0)), net: r2(x.total - (rets.get(x.k)?.amount || 0)), tax: r2(x.tax - (rets.get(x.k)?.tax || 0)), returns: r2(rets.get(x.k)?.amount), margin: r2(x.margin) }));
   }
   rows.sort((a, b) => (group === 'dia' ? String(a.key).localeCompare(b.key) : b.net - a.net));
-  return { from, to, group, cascade, by_method, rows };
+  const by_terminal = terminalTotals(W, [from, to], 'date(r.created_at) BETWEEN ? AND ?', [from, to]);
+  return { from, to, group, cascade, by_method, by_terminal, rows };
 }
 
 export function reportCSV(rep) {

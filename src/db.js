@@ -112,6 +112,12 @@ CREATE TABLE IF NOT EXISTS returns (
   employee_id INTEGER, authorized_by INTEGER, total REAL NOT NULL, tax REAL NOT NULL DEFAULT 0,
   method TEXT NOT NULL, reason TEXT DEFAULT '', created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
 );
+CREATE TABLE IF NOT EXISTS terminals (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  name       TEXT NOT NULL UNIQUE,
+  active     INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
 CREATE TABLE IF NOT EXISTS return_items (
   id INTEGER PRIMARY KEY AUTOINCREMENT, return_id INTEGER NOT NULL REFERENCES returns(id),
   sale_item_id INTEGER NOT NULL REFERENCES sale_items(id), product_id INTEGER NOT NULL,
@@ -125,6 +131,7 @@ function addColumn(table, col, def) {
 addColumn('products', 'tax_rate', 'REAL NOT NULL DEFAULT 16');
 for (const [c, d] of [['employee_id', 'INTEGER'], ['shift_def_id', 'INTEGER'], ['handover_from', 'INTEGER'], ['handover_expected', 'REAL'], ['handover_diff', 'REAL']]) addColumn('shifts', c, d);
 for (const [c, d] of [['employee_id', 'INTEGER'], ['subtotal', 'REAL'], ['tax', 'REAL DEFAULT 0'], ['discount', 'REAL DEFAULT 0'], ['discount_reason', 'TEXT'], ['authorized_by', 'INTEGER']]) addColumn('sales', c, d);
+for (const [c, d] of [['terminal_id', 'INTEGER'], ['auth_code', 'TEXT']]) addColumn('sales', c, d);
 for (const [c, d] of [['tax_rate', 'REAL DEFAULT 0'], ['net', 'REAL'], ['tax', 'REAL'], ['paid', 'REAL']]) addColumn('sale_items', c, d);
 
 export const get = (sql, ...p) => db.prepare(sql).get(...p);

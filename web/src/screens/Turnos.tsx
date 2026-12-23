@@ -7,10 +7,10 @@ import { Title } from './Placeholder';
 
 interface Summary {
   shift: { id: number; cashier: string; opened_at: string; opening_float: number; handover_diff: number | null; shift_name: string | null } | null;
-  by_method: Record<string, number>; refunds: number; cash_in: number; cash_out: number; tickets: number; mine: boolean; can_close: boolean;
+  by_method: Record<string, number>; by_terminal?: { name: string; tickets: number; total: number }[]; refunds: number; cash_in: number; cash_out: number; tickets: number; mine: boolean; can_close: boolean;
   handover_from: { cashier: string } | null;
 }
-interface Closed { expected_cash: number; counted_cash: number; difference: number; by_method: Record<string, number>; refunds: number; tickets: number; backup_file: string | null; backup_error: string | null }
+interface Closed { expected_cash: number; counted_cash: number; difference: number; by_method: Record<string, number>; by_terminal?: { name: string; tickets: number; total: number }[]; refunds: number; tickets: number; backup_file: string | null; backup_error: string | null }
 interface HistoryRow { id: number; shift_name: string | null; cashier: string; opened_at: string; closed_at: string; expected_cash: number; counted_cash: number; difference: number; handover_diff: number | null; status: string }
 
 const msgOf = (e: unknown) => (e instanceof ApiError && e.silent ? null : e instanceof Error ? e.message : 'Error');
@@ -139,6 +139,7 @@ function OpenShiftView() {
             <tr><td>Saldo inicial</td><td className="n">{money(s.opening_float)}</td></tr>
             <tr><td>Ventas efectivo (neto de devoluciones)</td><td className="n">{money(m.efectivo)}</td></tr>
             <tr><td>Ventas tarjeta</td><td className="n">{money(m.tarjeta)}</td></tr>
+            {(cur.by_terminal ?? []).map((t) => <tr key={t.name}><td className="muted">&nbsp;&nbsp;↳ {t.name} ({t.tickets})</td><td className="n muted">{money(t.total)}</td></tr>)}
             <tr><td>Transferencias</td><td className="n">{money(m.transferencia)}</td></tr>
             <tr><td>Depósitos de efectivo</td><td className="n">{money(cur.cash_in)}</td></tr>
             <tr><td>Retiros de efectivo</td><td className="n">{money(cur.cash_out)}</td></tr>
@@ -195,6 +196,7 @@ function OpenShiftView() {
             <div className="bigline"><span>Efectivo contado</span><b>{money(closed.counted_cash)}</b></div>
             <div className="bigline"><span>Diferencia</span><b className={closed.difference === 0 ? 'up' : 'down'}>{closed.difference > 0 ? '+' : ''}{money(closed.difference)} {closed.difference === 0 ? '(cuadra)' : closed.difference > 0 ? '(sobrante)' : '(faltante)'}</b></div>
             <p className="muted">{closed.tickets} tickets: efectivo {money(closed.by_method.efectivo)} · tarjeta {money(closed.by_method.tarjeta)} · transferencia {money(closed.by_method.transferencia)} · devoluciones {money(closed.refunds)}</p>
+            {!!closed.by_terminal?.length && <p className="muted">Tarjeta por terminal (compara con el cierre de cada terminal): {closed.by_terminal.map((t) => `${t.name} ${money(t.total)}`).join(' · ')}</p>}
             <p className="muted">Entrega {money(closed.counted_cash)} al siguiente turno; quien llegue confirmará con su PIN. {closed.backup_file ? 'Copia de seguridad guardada.' : `No se pudo guardar la copia: ${closed.backup_error ?? ''}`}</p>
             <button className="primary big" onClick={() => { setClosed(null); void useStore.getState().logout(); }}>Entregar caja y salir</button>
           </>

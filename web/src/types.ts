@@ -20,10 +20,13 @@ export interface Product {
 }
 export interface CartLine { product: Product; qty: number }
 export interface Discount { type: 'pct' | 'amount'; value: number; reason: string }
+export interface Terminal { id: number; name: string; active: number }
+export interface TerminalTotal { name: string; tickets: number; total: number }
 export interface SaleItem { id: number; name: string; qty: number; price: number; returned: number }
 export interface Sale {
   id: number; created_at: string; total: number; subtotal: number; tax: number; discount: number; method: Method;
   cash_received: number | null; change_given: number | null; cashier: string; business: string; items: SaleItem[];
+  terminal_name?: string | null; auth_code?: string | null;
 }
 export interface PublicInfo {
   needs_setup: boolean; business_name: string; giros: Record<string, Giro>; employees: Employee[]; shift_defs: ShiftDef[]; shifts_enabled: boolean;

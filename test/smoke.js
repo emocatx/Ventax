@@ -128,6 +128,37 @@ function r2(n) { return Math.round(n * 100) / 100; }
 assert.match((await call(`/report?from=${today}&format=csv`)).data, /Ventas netas/);
 assert.equal((await call('/dashboard')).data.today.tickets, 2);
 
+// --- Terminales de tarjeta: registro de cuál se usó y su autorización ---
+await loginAs('Dueño', '1357');
+{
+  const cur = (await call('/shift/current')).data;
+  if (!cur.shift) assert.equal((await call('/shift/open', { shift_def_id: defs[0].id })).status, 200);
+  const card = { method: 'tarjeta', items: [{ product_id: leche.id, qty: 1 }] };
+  const first = await call('/sales', card); assert.equal(first.status, 200);                                  // sin terminales registradas: cobra como siempre
+  const price = first.data.total;
+  assert.equal((await call('/terminals', { name: '   ' })).status, 400);
+  const bbva = (await call('/terminals', { name: 'BBVA caja 1' })).data;
+  const mp = (await call('/terminals', { name: 'Mercado Pago' })).data;
+  assert.equal((await call('/terminals', { name: 'BBVA caja 1' })).status, 400);                            // nombre repetido
+  assert.equal((await call('/sales', card)).status, 400);                                                   // falta terminal
+  assert.equal((await call('/sales', { ...card, terminal_id: bbva.id })).status, 400);                      // falta autorización
+  assert.equal((await call('/sales', { ...card, terminal_id: bbva.id, auth_code: '12' })).status, 400);     // autorización muy corta
+  assert.equal((await call('/sales', { ...card, terminal_id: 9999, auth_code: '123456' })).status, 400);    // terminal inexistente
+  r = await call('/sales', { ...card, terminal_id: bbva.id, auth_code: ' ab1234 ' });
+  assert.equal(r.status, 200); assert.equal(r.data.terminal_name, 'BBVA caja 1'); assert.equal(r.data.auth_code, 'AB1234');
+  assert.equal((await call('/sales', { ...card, terminal_id: mp.id, auth_code: '778899' })).status, 200);
+  assert.equal((await call('/sales', { method: 'efectivo', cash_received: 100, items: card.items })).status, 200);   // efectivo no pide terminal
+  const sum = (await call('/shift/current')).data.by_terminal;
+  assert.deepEqual(sum.map((x) => [x.name, x.tickets, x.total]), [['BBVA caja 1', 1, price], ['Mercado Pago', 1, price], ['Sin terminal', 1, price]]);
+  assert.equal((await call(`/terminals/${mp.id}`, { active: false }, 'PUT')).status, 200);
+  assert.equal((await call('/sales', { ...card, terminal_id: mp.id, auth_code: '778899' })).status, 400);   // terminal desactivada
+  const rep2 = (await call(`/report?from=${today}&to=${today}&group=metodo`)).data;
+  assert.ok(rep2.by_terminal.some((x) => x.name === 'BBVA caja 1' && x.total === price));
+  await loginAs('Ana', '1122');
+  assert.equal((await call('/terminals', { name: 'Otra' })).status, 403);                                  // solo el dueño las administra
+  assert.equal((await call('/terminals')).status, 200);
+}
+
 console.log('OK: todas las pruebas pasaron');
 server.close();
 (await import('../src/db.js')).db.close();
