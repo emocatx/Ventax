@@ -66,3 +66,21 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   .cols { grid-template-columns: 1fr; }
   .banner { font-size: 13px; }
 }
+
+/* ---- Lector con cámara ---- */
+.scanwrap { position: relative; flex: 0 1 520px; margin-right: auto; display: flex; }
+.scanwrap .scan { flex: 1; width: 100%; padding-right: 54px; margin: 0; }
+.scanwrap .camtn { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); }
+.camtn { width: 38px; height: 38px; min-height: 0; padding: 0; border-radius: 99px; border: 0; display: inline-flex; align-items: center; justify-content: center; background: var(--accent); color: #2a2f3a; cursor: pointer; flex: none; }
+.camrow { display: flex; gap: 8px; align-items: stretch; } .camrow > input { flex: 1; min-width: 0; }
+.camrow .camtn { width: 46px; height: auto; min-height: 44px; border-radius: 16px; }
+.scanner { position: fixed; inset: 0; z-index: 110; display: flex; flex-direction: column; background: #0b0d12; color: #fff; }
+.scanner.half { bottom: auto; height: 46dvh; border-radius: 0 0 24px 24px; box-shadow: 0 16px 40px rgba(0, 0, 0, .45); }
+.scanner-bar { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; padding-top: max(10px, env(safe-area-inset-top)); }
+.scanner-bar button { min-height: 36px; padding: 4px 16px; border-radius: 99px; border: 0; background: rgba(255, 255, 255, .18); color: #fff; font-weight: 600; }
+.scanner-view { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #000; }
+.scanner-view video { width: 100%; height: 100%; object-fit: cover; }
+.scanner-frame { position: absolute; left: 10%; right: 10%; top: 50%; height: 34%; transform: translateY(-50%); border: 3px solid var(--accent); border-radius: 18px; box-shadow: 0 0 0 9999px rgba(0, 0, 0, .35); pointer-events: none; }
+.scanner-msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; font-size: 15px; line-height: 1.5; }
+.scanner-msg.err { background: rgba(0, 0, 0, .8); }
+.scanner-foot { padding: 10px 14px; font-size: 14px; text-align: center; padding-bottom: max(10px, env(safe-area-inset-bottom)); }

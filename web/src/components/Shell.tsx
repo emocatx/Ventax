@@ -14,6 +14,7 @@ import { Equipo } from '../screens/Equipo';
 import { Ajustes } from '../screens/Ajustes';
 import { Tour, useAutoTour } from './Tour';
 import { useUi } from '../ui';
+import { CameraButton, Scanner } from './Scanner';
 
 const I = ({ children }: { children: ReactNode }) => <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">{children}</svg>;
 interface Item { tab: Tab; label: string; icon: ReactNode; perm?: string }
@@ -67,18 +68,32 @@ function Topbar() {
     document.documentElement.dataset.theme = t;
     try { localStorage.setItem('theme', t); } catch { /* ignorar */ }
   };
+  const [cam, setCam] = useState(false);
+  // un código escrito, de un lector USB/Bluetooth o de la cámara: se agrega al ticket
+  const submitCode = (code: string) => {
+    const st = useStore.getState();
+    if (!st.shift) { st.setTab('turno'); useSearch.getState().setQuery(''); return st.showToast('Abre un turno para vender', true); }
+    if (useStore.getState().tab !== 'venta') st.setTab('venta');
+    useSearch.getState().submit(code);
+  };
   const onKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key !== 'Enter') return;
     const code = query.trim();
-    if (!code) return;
+    if (code) submitCode(code);
+  };
+  const openCam = () => {
     const st = useStore.getState();
-    if (!st.shift) { st.setTab('turno'); useSearch.getState().setQuery(''); return st.showToast('Abre un turno para vender', true); }
-    if (tab !== 'venta') st.setTab('venta');
-    useSearch.getState().submit(code);
+    if (!st.shift) { st.setTab('turno'); return st.showToast('Abre un turno para vender', true); }
+    if (st.tab !== 'venta') st.setTab('venta');
+    setCam(true);
   };
   return (
     <header className="top">
-      <input className="scan" value={query} onChange={(e) => useSearch.getState().setQuery(e.target.value)} onKeyDown={onKey} placeholder="Escanear código o buscar producto…" autoComplete="off" aria-label="Escanear código o buscar producto" />
+      <div className="scanwrap">
+        <input className="scan" value={query} onChange={(e) => useSearch.getState().setQuery(e.target.value)} onKeyDown={onKey} placeholder="Escribe, usa el lector o toca la cámara →" autoComplete="off" aria-label="Escanear código o buscar producto" />
+        <CameraButton onClick={openCam} />
+      </div>
+      <Scanner open={cam} onClose={() => setCam(false)} onCode={submitCode} continuous title="Escanea los productos" />
       <Clock />
       <span className={`chip ${shift ? 'ok' : ''}`}>{shift ? `Turno${shift.shift_name ? ' ' + shift.shift_name : ''}: ${shift.cashier}` : 'Sin turno'}</span>
       <span className={`chip net ${online ? 'ok' : ''}`}>{online ? 'Online' : 'Sin internet (opera local)'}</span>

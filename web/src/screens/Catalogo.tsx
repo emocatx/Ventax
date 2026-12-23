@@ -5,6 +5,7 @@ import { toastErr, useUi } from '../ui';
 import type { Product, Unit } from '../types';
 import { UNIT, initials, money, qtyFmt, tint } from '../util';
 import { Modal } from '../components/Modal';
+import { CameraButton, Scanner } from '../components/Scanner';
 import { Title } from './Placeholder';
 
 const SEM = { ok: 'Ok', aviso: 'Bajo', critico: 'Escasez' } as const;
@@ -78,6 +79,7 @@ function StockForm({ onDone, onCreate }: { onDone: () => void; onCreate: (code: 
   const qtyRef = useRef<HTMLInputElement>(null);
   const codeRef = useRef<HTMLInputElement>(null);
   const prefill = useUi((s) => s.stockPrefill);
+  const [cam, setCam] = useState(false);
 
   const lookup = useCallback(async (raw: string) => {
     const code = raw.trim();
@@ -114,10 +116,14 @@ function StockForm({ onDone, onCreate }: { onDone: () => void; onCreate: (code: 
   return (
     <form className="card form" onSubmit={(e) => void submit(e)}>
       <h3 style={{ margin: 0 }}>Entrada / salida de almacén</h3>
+      <div className="camrow">
       <input ref={codeRef} value={f.barcode} onChange={(e) => { setF({ ...f, barcode: e.target.value }); setFound(null); setMissing(false); }}
         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void lookup(f.barcode); } }}
         onBlur={() => { if (f.barcode.trim() && !found && !missing) void lookup(f.barcode); }}
-        placeholder="Escanea el código de barras" inputMode="numeric" autoComplete="off" required aria-label="Código de barras" />
+        placeholder="Escribe o escanea el código" inputMode="numeric" autoComplete="off" required aria-label="Código de barras" />
+      <CameraButton onClick={() => setCam(true)} />
+      </div>
+      <Scanner open={cam} onClose={() => setCam(false)} onCode={(c) => { setF((x) => ({ ...x, barcode: c })); setFound(null); setMissing(false); void lookup(c); }} />
       {found && (
         <div className="muted" role="status">
           <b>{found.name}</b> · stock {qtyFmt(found.stock)} · {money(found.price)}{found.active ? '' : ' · DADO DE BAJA'}
@@ -153,6 +159,8 @@ function ProductForm({ editing, onClose, onSaved }: { editing: { p: Product | nu
   const [image, setImage] = useState('');
   const [name, setName] = useState('');
   const [hist, setHist] = useState<PriceRow[] | null>(null);
+  const [cam, setCam] = useState(false);
+  const codeInput = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!editing) return;
     setPrice(String(p?.price ?? 0)); setCost(String(p?.cost ?? 0)); setTax(String(p?.tax_rate ?? 16)); setImage(p?.image ?? ''); setName(p?.name ?? '');
@@ -201,7 +209,8 @@ function ProductForm({ editing, onClose, onSaved }: { editing: { p: Product | nu
             </div>
           </div>
           <div className="row">
-            <label className="grow">Código de barras<input name="barcode" defaultValue={p?.barcode ?? editing?.code ?? ''} placeholder="Escanéalo aquí" autoFocus={!p && !editing?.code} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (e.currentTarget.form?.elements.namedItem('name') as HTMLInputElement | null)?.focus(); } }} /></label>
+            <label className="grow">Código de barras<span className="camrow"><input ref={codeInput} name="barcode" defaultValue={p?.barcode ?? editing?.code ?? ''} placeholder="Escribe o escanea" inputMode="numeric" autoFocus={!p && !editing?.code} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (e.currentTarget.form?.elements.namedItem('name') as HTMLInputElement | null)?.focus(); } }} /><CameraButton onClick={() => setCam(true)} /></span></label>
+            <Scanner open={cam} onClose={() => setCam(false)} onCode={(c) => { if (codeInput.current) codeInput.current.value = c; }} />
             <label className="grow">Nombre<input name="name" required value={name} onChange={(e) => setName(e.target.value)} autoFocus={!!editing?.code} /></label>
           </div>
           <div className="row">
