@@ -18,15 +18,18 @@ function useWide(q = '(min-width: 1001px)') {
   return wide;
 }
 
-function TicketShell({ wide, open, setOpen, count, total, children }: { wide: boolean; open: boolean; setOpen: (v: boolean) => void; count: number; total: number; children: React.ReactNode }) {
+function TicketShell({ wide, open, setOpen, count, total, onPay, children }: { wide: boolean; open: boolean; setOpen: (v: boolean) => void; count: number; total: number; onPay: () => void; children: React.ReactNode }) {
   if (wide) return <aside className="ticket-panel">{children}</aside>;
   return (
     <Drawer.Root open={open} onOpenChange={setOpen}>
-      <Drawer.Trigger asChild>
-        <motion.button className="cartbar" key={count} initial={{ scale: 0.96 }} animate={{ scale: 1 }}>
-          <span className="cb-count">{qtyFmt(count)}</span><span>Ver ticket</span><b><Money value={total} /></b>
-        </motion.button>
-      </Drawer.Trigger>
+      <motion.div className="cartbar" key={count} initial={{ scale: 0.96 }} animate={{ scale: 1 }}>
+        <Drawer.Trigger asChild>
+          <button type="button" className="cb-view" aria-label="Ver ticket">
+            <span className="cb-count">{qtyFmt(count)}</span><span className="cb-txt">Ver ticket</span><b><Money value={total} /></b>
+          </button>
+        </Drawer.Trigger>
+        <button type="button" className="cb-pay" disabled={!count} onClick={onPay}>Cobrar</button>
+      </motion.div>
       <Drawer.Portal>
         <Drawer.Overlay className="sheet-ov" />
         <Drawer.Content className="sheet" aria-describedby={undefined}>
@@ -170,7 +173,7 @@ export function Cobro() {
           </div>
         </div>
 
-        <TicketShell wide={wide} open={sheet} setOpen={setSheet} count={cart.reduce((s, l) => s + (l.product.unit === 'pieza' ? l.qty : 1), 0)} total={t.total}>
+        <TicketShell wide={wide} open={sheet} setOpen={setSheet} count={cart.reduce((s, l) => s + (l.product.unit === 'pieza' ? l.qty : 1), 0)} total={t.total} onPay={() => void startPay('efectivo')}>
           <div className="tp-head"><div><b>TICKET #{nextNo}</b><small>Cajero: {shift.cashier}</small></div><button className="ghost" onClick={() => st().clearCart()}>Vaciar</button></div>
           <div className="cart">
             <AnimatePresence initial={false}>
