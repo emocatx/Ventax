@@ -186,48 +186,41 @@ export function Cobro() {
         </div>
 
         <TicketShell wide={wide} open={sheet} setOpen={setSheet} count={cart.reduce((s, l) => s + (l.product.unit === 'pieza' ? l.qty : 1), 0)} total={t.total} onPay={() => void startPay('efectivo')}>
-          <div className="receipt-head">
-            <b className="rb">{business}</b>
-            <span className="rs">Ticket #{nextNo} · {new Date().toLocaleDateString('es-MX', { day: '2-digit', month: 'short' })} · Cajero: {shift.cashier}</span>
-            <button className="ghost rv" onClick={() => st().clearCart()}>Vaciar</button>
-          </div>
-                    <div className="cart">
-            <AnimatePresence initial={false}>
-              {cart.map((l) => (
-                <motion.div key={l.product.id} layout="position" className="line" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.18 }}>
-                  <div>{l.product.name}<br /><small className="muted">{money(l.product.price)} / {UNIT[l.product.unit]}</small></div>
-                  <div><b>{money(l.product.price * l.qty)}</b> <button className="ghost danger" onClick={() => st().removeLine(l.product.id)} aria-label={`Quitar ${l.product.name}`}>Quitar</button></div>
-                  <div className="qty">
-                    {l.product.unit === 'pieza' ? (
-                      <><button aria-label="Menos" onClick={() => st().setQty(l.product.id, Math.max(1, l.qty - 1))}>−</button><b>{l.qty}</b><button aria-label="Más" onClick={() => st().setQty(l.product.id, l.qty + 1)}>+</button></>
-                    ) : (
-                      <><input type="number" step="0.001" min="0.001" value={l.qty} onChange={(e) => st().setQty(l.product.id, Number(e.target.value))} aria-label="Cantidad" /> {UNIT[l.product.unit]}</>
-                    )}
-                  </div>
-                </motion.div>
-              ))}
-            </AnimatePresence>
-            {!cart.length && <div className="empty">Escanea o toca un producto</div>}
+          <div className="paper">
+            <div className="receipt-head">
+              <b className="rb">{business}</b>
+              <span className="rs rs-it">caja y mostrador</span>
+              <span className="rs">{new Date().toLocaleDateString('es-MX', { weekday: 'long', day: '2-digit', month: 'short', year: 'numeric' })}</span>
+              <button className="ghost rv" onClick={() => st().clearCart()}>Vaciar</button>
+            </div>
+            <div className="rmeta"><span>[Ticket] #{nextNo}</span><span>[Cajero] {shift.cashier}</span></div>
+            <div className="order-label">Pedido</div>
+            <div className="cart">
+              <AnimatePresence initial={false}>
+                {cart.map((l) => (
+                  <motion.div key={l.product.id} layout="position" className="line" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.18 }}>
+                    <div className="ln-name">{l.product.name}<small className="muted">{money(l.product.price)} / {UNIT[l.product.unit]}</small></div>
+                    <div className="qty">
+                      {l.product.unit === 'pieza' ? (
+                        <><button aria-label="Menos" onClick={() => st().setQty(l.product.id, Math.max(1, l.qty - 1))}>−</button><b>{l.qty}</b><button aria-label="Más" onClick={() => st().setQty(l.product.id, l.qty + 1)}>+</button></>
+                      ) : (
+                        <><input type="number" step="0.001" min="0.001" value={l.qty} onChange={(e) => st().setQty(l.product.id, Number(e.target.value))} aria-label="Cantidad" /> {UNIT[l.product.unit]}</>
+                      )}
+                    </div>
+                    <b className="ln-price">{money(l.product.price * l.qty)}</b>
+                    <button className="ghost danger ln-x" onClick={() => st().removeLine(l.product.id)} aria-label={`Quitar ${l.product.name}`}>×</button>
+                  </motion.div>
+                ))}
+              </AnimatePresence>
+              {!cart.length && <div className="empty">Escanea o toca un producto</div>}
+            </div>
           </div>
           <div className="invoice">
             <div className="inv-top">
-              <div><b>Factura</b></div>
+              <div><b>Factura</b><small className="inv-n2">{(() => { const n = cart.reduce((q, l) => q + (l.product.unit === 'pieza' ? l.qty : 1), 0); return `${qtyFmt(n)} ${n === 1 ? 'artículo' : 'artículos'} · IVA ${money(t.tax)}`; })()}</small></div>
               <span className={`inv-chip ${cart.length ? 'pending' : ''}`}>{cart.length ? 'Pendiente' : 'Vacío'}</span>
             </div>
-            {cart.length > 0 && (
-              <div className="inv-items" aria-label="Artículos del ticket">
-                {cart.slice(0, 5).map((l) => <span key={l.product.id} className="inv-thumb" style={l.product.image ? undefined : tint(l.product.category)} title={l.product.name}>{l.product.image ? <img src={l.product.image} alt="" /> : initials(l.product.name)}</span>)}
-                {cart.length > 5 && <span className="inv-more">+{cart.length - 5}</span>}
-                <span className="inv-n">{(() => { const n = cart.reduce((s, l) => s + (l.product.unit === 'pieza' ? l.qty : 1), 0); return `${qtyFmt(n)} ${n === 1 ? 'artículo' : 'artículos'}`; })()}</span>
-              </div>
-            )}
-            {cart.length > 0 && (
-              <div className="sums">
-                <div className="srow"><span>Subtotal</span><span>{money(t.gross)}</span></div>
-                {t.discount > 0 && <div className="srow disc"><span>Descuento ({discount?.reason})</span><span>−{money(t.discount)}</span></div>}
-                <div className="srow muted"><span>IVA incluido</span><span>{money(t.tax)}</span></div>
-              </div>
-            )}
+            {t.discount > 0 && <div className="sums"><div className="srow disc"><span>Descuento ({discount?.reason})</span><span>−{money(t.discount)}</span></div></div>}
             <div className="inv-bottom">
               <div className="inv-total"><small>Total</small><b><Money value={t.total} /></b></div>
               <div className="inv-pay"><small>Método de pago</small>

@@ -20,10 +20,10 @@ const I = ({ children }: { children: ReactNode }) => <svg className="ic" viewBox
 interface Item { tab: Tab; label: string; icon: ReactNode; perm?: string }
 const GROUPS: { name: string; perm?: string; items: Item[] }[] = [
   { name: 'Operación', items: [
-    { tab: 'venta', label: 'Cobro', icon: <I><path d="M3 4h2l2.4 11h10.2L20 7H6" /><circle cx="9" cy="19" r="1.3" /><circle cx="17" cy="19" r="1.3" /></I> },
-    { tab: 'turno', label: 'Turnos', icon: <I><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></I> } ] },
+    { tab: 'venta', label: 'Cobro', icon: <I><path d="M4 11l8-7 8 7v9H4z" /><path d="M10 20v-5h4v5" /></I> },
+    { tab: 'turno', label: 'Turnos', icon: <I><rect x="3" y="6" width="18" height="13" rx="3" /><path d="M3 10h18M16 14.5h2" /></I> } ] },
   { name: 'Inventario', items: [
-    { tab: 'alertas', label: 'Alertas', icon: <I><path d="M12 4l9 16H3z" /><path d="M12 10v4M12 17v.5" /></I> },
+    { tab: 'alertas', label: 'Alertas', icon: <I><path d="M6 17V11a6 6 0 0112 0v6l1.5 2h-15z" /><path d="M10 21h4" /></I> },
     { tab: 'inventario', label: 'Catálogo', icon: <I><path d="M4 8l8-4 8 4v8l-8 4-8-4z" /><path d="M4 8l8 4 8-4M12 12v8" /></I> } ] },
   { name: 'Gestión', perm: 'reportes', items: [
     { tab: 'reportes', label: 'Reportes', perm: 'reportes', icon: <I><path d="M6 3h9l4 4v14H6z" /><path d="M9 12h7M9 16h7M9 8h3" /></I> },
@@ -33,6 +33,8 @@ const GROUPS: { name: string; perm?: string; items: Item[] }[] = [
     { tab: 'equipo', label: 'Equipo', perm: 'empleados', icon: <I><circle cx="9" cy="8" r="3" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 11a3 3 0 100-6M18 14c2 .6 3 2.4 3 5" /></I> },
     { tab: 'config', label: 'Ajustes', perm: 'ajustes', icon: <I><circle cx="12" cy="12" r="3" /><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" /></I> } ] },
 ];
+
+const ITEMS = Object.fromEntries(GROUPS.flatMap((g) => g.items).map((i) => [i.tab, i])) as Record<Tab, Item>;
 
 function NavButton({ item }: { item: Item }) {
   const tab = useStore((s) => s.tab);
@@ -146,6 +148,7 @@ export function Shell() {
   const shift = useStore((s) => s.shift);
   const bizName = useStore((s) => s.settings?.business_name);
   const [railOpen, setRailOpen] = useState(false);
+  const user = useStore((s) => s.user);
   return (
     <div className="app">
       <aside className={`side rail ${railOpen ? 'open' : ''}`} onMouseLeave={() => setRailOpen(false)}>
@@ -154,7 +157,16 @@ export function Shell() {
           <span>Ventax</span>
         </div>
         <button type="button" className="rail-toggle" aria-expanded={railOpen} aria-label={railOpen ? 'Ocultar menú' : 'Mostrar menú'} onClick={() => setRailOpen((o) => !o)}>{railOpen ? '›' : '‹'}</button>
-        <nav onClick={() => setRailOpen(false)}>{GROUPS.map((g) => <Group key={g.name} g={g} />)}</nav>
+        <nav onClick={() => setRailOpen(false)}>
+          <div className="rail-top"><span className="rail-net" title="En línea" aria-label="En línea"><I><path d="M2 9a15 15 0 0120 0M5 12.5a10 10 0 0114 0M8.5 16a5 5 0 017 0" /><circle cx="12" cy="19" r="1" /></I></span><NavButton item={ITEMS.config} /></div>
+          <div className="rail-mid">{(['inventario', 'reportes', 'dashboard', 'asistente', 'equipo'] as Tab[]).map((k) => <NavButton key={k} item={ITEMS[k]} />)}</div>
+          <div className="rail-bot">
+            <NavButton item={ITEMS.alertas} />
+            <button type="button" className="rail-user" title={user?.name} aria-label={`Sesión de ${user?.name ?? ''}`} onClick={() => void useStore.getState().lock()}><span className="lbl2">{user?.name ?? ''}</span><b>{(user?.name ?? '?').slice(0, 1).toUpperCase()}</b></button>
+            <NavButton item={ITEMS.turno} />
+            <NavButton item={ITEMS.venta} />
+          </div>
+        </nav>
         <div className="biz muted">{bizName}</div>
       </aside>
       <div className="content">

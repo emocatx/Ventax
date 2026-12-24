@@ -223,3 +223,58 @@ main:has(.pos) { background: transparent; box-shadow: none; padding: 0 0 96px; m
   main:has(.pos) { margin: 0 8px; }
   .catalog { padding: 14px; border-radius: 22px; }
 }
+
+/* ===== Ajustes finos de la referencia ===== */
+/* riel: arriba en línea+ajustes, centro, abajo campana/avatar/cartera/casa */
+.rail nav { flex: 1; min-height: 0; justify-content: space-between; padding: 4px 0; }
+.rail-top, .rail-mid, .rail-bot { display: flex; flex-direction: column; gap: 10px; align-items: center; width: 100%; }
+.rail-mid { margin: auto 0; }
+.rail-net { width: 52px; height: 52px; display: inline-flex; align-items: center; justify-content: center; color: var(--text); }
+.rail-net .ic { width: 28px; height: 28px; }
+.rail .grp { display: none !important; }
+.rail-user { width: 52px; height: 52px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; display: inline-flex; align-items: center; justify-content: center; }
+.rail-user b { width: 44px; height: 44px; border-radius: 50%; background: var(--accent); color: #2a2f3a; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; }
+.rail-user .lbl2 { display: none; }
+.rail nav button[data-tab=alertas] .count { top: 6px; right: 6px; min-width: 12px; height: 12px; font-size: 0; padding: 0; border: 2px solid var(--sheet); box-sizing: content-box; }
+.side.rail.open .rail-top, .side.rail.open .rail-mid, .side.rail.open .rail-bot { align-items: stretch; }
+.side.rail.open .rail-net { display: none; }
+.side.rail.open .rail-user { width: auto; height: 46px; justify-content: flex-start; gap: 12px; padding: 0 8px; }
+.side.rail.open .rail-user b { width: 30px; height: 30px; font-size: 14px; }
+.side.rail.open .rail-user .lbl2 { display: inline; }
+.side.rail.open nav button[data-tab=alertas] .count { font-size: 10px; width: auto; height: 18px; padding: 0 5px; border: 0; top: 14px; right: 14px; }
+
+/* ticket: una sola hoja de recibo */
+.paper { background: var(--sheet); border-radius: 26px; box-shadow: 0 2px 16px rgba(0,0,0,.07); padding: 6px 0 44px; display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
+.ticket-panel .paper .receipt-head, .ticket-panel .paper .cart { background: transparent; box-shadow: none; border: 0; border-radius: 0; }
+.paper .receipt-head { padding: 14px 18px 6px; }
+.paper .receipt-head .rb { font-size: 22px; letter-spacing: .02em; }
+.paper .receipt-head .rs-it { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 13px; }
+.rmeta { display: flex; flex-direction: column; gap: 1px; padding: 10px 18px 0; font-size: 12px; color: var(--muted); border-top: 1px dashed var(--edge); margin-top: 8px; }
+.paper .order-label { margin: 12px 18px 0; color: var(--text); }
+.paper .cart { flex: 1 1 auto; min-height: 60px; max-height: none; padding: 0 18px; overflow: auto; -webkit-mask-image: linear-gradient(#000 85%, transparent); mask-image: linear-gradient(#000 85%, transparent); }
+.paper .line { grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 8px; padding: 9px 0; border-bottom: 0; }
+.paper .ln-name { font-size: 13px; font-weight: 600; min-width: 0; }
+.paper .ln-name small { display: block; font-size: 11px; font-weight: 400; }
+.paper .line .qty button { width: 24px; min-height: 24px; font-size: 14px; }
+.paper .line .qty { gap: 4px; }
+.paper .line .qty b { min-width: 16px; font-size: 13px; }
+.paper .ln-price { font-size: 13px; min-width: 62px; text-align: right; }
+.paper .ln-x { padding: 0; width: 22px; min-height: 22px; font-size: 16px; line-height: 1; }
+.invoice { margin: -40px 12px 0; }
+.ticket-panel > .invoice { flex: none; }
+
+/* contenedor de productos = alto de la pantalla; el scroll queda dentro */
+@media (min-width: 1001px) {
+  main:has(.pos) { overflow: hidden; display: flex; flex-direction: column; padding: 0 0 14px; margin-bottom: 0; }
+  main:has(.pos) > .banner { flex: none; }
+  main:has(.pos) > div { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  main:has(.pos) .menu-head { flex: none; }
+  main:has(.pos) .pos { flex: 1 1 auto; min-height: 0; align-items: stretch; grid-template-rows: minmax(0, 1fr); }
+  main:has(.pos) .catalog { display: flex; flex-direction: column; min-height: 0; height: 100%; overflow: hidden; }
+  main:has(.pos) .catalog .cats, main:has(.pos) .catalog .cat-title, main:has(.pos) .catalog .mini { flex: none; }
+  main:has(.pos) .catalog .results { flex: 1 1 auto; min-height: 0; overflow-y: auto; align-content: start; padding: 4px 4px 8px 0; margin-right: -4px; }
+  main:has(.pos) .ticket-panel { position: static; max-height: none; height: 100%; min-height: 0; }
+}
+.inv-n2 { display: block; font-size: 11px; color: var(--muted); font-weight: 500; margin-top: 1px; }
+.invoice { padding: 12px 14px 12px; gap: 6px; }
+@media (min-width: 1001px) { .menu-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; } .menu-head h1 { font-size: 26px; } .menu-head p { margin: 0; } }
