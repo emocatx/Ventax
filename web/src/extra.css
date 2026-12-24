@@ -134,31 +134,3 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   .prod .psub { display: none; }
   .prod .plus { width: 30px; height: 30px; }
 }
-
-/* ================= Pie de página (estilo editorial: monoespaciada, mayúsculas, palabra enorme) ================= */
-main { display: flex; flex-direction: column; }
-main > * { min-width: 0; }
-main > .foot { margin-top: auto; }
-.foot { margin-top: 64px; padding-top: 36px; border-top: 1px solid var(--edge); flex: none; }
-.foot-top { display: flex; justify-content: space-between; gap: 40px; flex-wrap: wrap; }
-.foot-mono { margin: 0; max-width: 440px; font: 13px/1.5 ui-monospace, "Courier New", monospace; letter-spacing: .02em; text-transform: uppercase; }
-.foot-mono sup { font-size: 8px; }
-.foot-cols { display: flex; gap: 48px; flex-wrap: wrap; }
-.foot-cols h4 { margin: 0 0 12px; font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
-.foot-link { display: block; border: 0; background: transparent; padding: 0; min-height: 0; margin: 0 0 7px; border-radius: 0; font-size: 14px; font-weight: 500; text-align: left; color: var(--text); }
-.foot-link:hover { background: transparent; text-decoration: underline; text-underline-offset: 3px; }
-.foot-mid { margin-top: 44px; max-width: 420px; }
-.foot-mid h3 { margin: 0 0 10px; font-size: 17px; font-weight: 700; }
-.foot-info { margin: 0 0 16px; font: 13px/1.6 ui-monospace, "Courier New", monospace; text-transform: uppercase; }
-.foot-btn { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 28px; border-radius: 12px; border: 0; background: var(--ink-btn); color: var(--ink-btn-text); font: 600 13px ui-monospace, "Courier New", monospace; letter-spacing: .06em; }
-.foot-btn:hover { background: var(--ink-btn); opacity: .88; }
-.foot-mark { container-type: inline-size; margin-top: 24px; user-select: none; }
-.foot-mark-in { position: relative; height: 15cqw; overflow: hidden; }
-.foot-mark span { display: block; font-size: 25cqw; font-weight: 900; letter-spacing: -.05em; line-height: .8; color: var(--text); white-space: nowrap; }
-.foot-mark sup { position: absolute; top: 2cqw; right: 0; font-size: 3.4cqw; font-weight: 900; color: var(--text); }
-@media (max-width: 720px) {
-  .foot { margin-top: 40px; padding-top: 28px; }
-  .foot-top { gap: 28px; }
-  .foot-cols { gap: 28px 36px; }
-}
-@media print { .foot { display: none !important; } }

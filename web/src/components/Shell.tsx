@@ -13,7 +13,6 @@ import { Asistente } from '../screens/Asistente';
 import { Equipo } from '../screens/Equipo';
 import { Ajustes } from '../screens/Ajustes';
 import { Tour, useAutoTour } from './Tour';
-import { Footer } from './Footer';
 import { useUi } from '../ui';
 import { CameraButton, Scanner } from './Scanner';
 
@@ -167,7 +166,6 @@ export function Shell() {
               <Screen tab={tab} />
             </motion.div>
           </AnimatePresence>
-          {tab !== 'venta' && <Footer />}
         </main>
       </div>
       <Tour />
