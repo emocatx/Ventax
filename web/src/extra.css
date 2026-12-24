@@ -175,3 +175,51 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .cart { max-height: 28vh; border-radius: 18px; }
 .invoice { gap: 8px; padding: 14px 14px 12px; }
 .inv-total b { font-size: 28px; }
+
+/* ===== Barra lateral derecha que se esconde (solo iconos) + cobro como en la referencia ===== */
+.app { grid-template-columns: minmax(0, 1fr) 84px; background: var(--panel); }
+.content { grid-column: 1; grid-row: 1; }
+.top { padding-left: 14px; }
+.side.rail { grid-column: 2; grid-row: 1; position: relative; z-index: 60; padding: 14px 10px; align-items: center; overflow: visible; }
+.rail .logo { padding: 4px 0 10px; }
+.rail .logo span, .rail .biz, .rail .grp { display: none; }
+.rail nav { gap: 8px; align-items: center; width: 100%; }
+.rail nav button { width: 52px; height: 52px; min-height: 0; padding: 0; justify-content: center; border-radius: 18px; background: var(--sheet); box-shadow: var(--shadow); color: var(--text); position: relative; flex: none; }
+.rail nav button.on { background: var(--active); color: var(--active-text); }
+.rail nav button .lbl { display: none; }
+.rail nav button .count { position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; font-size: 10px; padding: 0 4px; }
+.rail-toggle { width: 34px; height: 34px; min-height: 0; padding: 0; border-radius: 50%; border: 0; background: var(--sheet); box-shadow: var(--shadow); font-size: 18px; margin-bottom: 8px; }
+/* abierta: se despliega sobre el contenido con etiquetas */
+.side.rail.open { position: absolute; right: 0; top: 0; bottom: 0; width: 230px; background: var(--sheet); box-shadow: -12px 0 40px rgba(0,0,0,.14); border-radius: 28px 0 0 28px; align-items: stretch; overflow: auto; }
+.side.rail.open nav { align-items: stretch; }
+.side.rail.open nav button { width: auto; height: 46px; justify-content: flex-start; gap: 12px; padding: 0 14px; box-shadow: none; background: transparent; }
+.side.rail.open nav button.on { background: var(--active); }
+.side.rail.open nav button .lbl { display: inline; }
+.side.rail.open .grp { display: block; }
+.side.rail.open .logo span, .side.rail.open .biz { display: block; }
+.side.rail.open .rail-toggle { align-self: flex-end; }
+@media (hover: hover) and (min-width: 721px) { .side.rail:hover:not(.open) { } }
+
+/* productos dentro de un contenedor blanco a la izquierda; el fondo de la pantalla es gris claro */
+main:has(.pos) { background: transparent; box-shadow: none; padding: 0 0 96px; margin: 0 14px 0 14px; }
+.catalog { background: var(--sheet); border-radius: 30px; padding: 20px 22px 22px; box-shadow: var(--shadow); }
+.menu-head { padding-left: 4px; }
+/* ticket: papel de recibo con la factura flotando encima */
+.ticket-panel .receipt-head, .ticket-panel .cart { background: var(--sheet); box-shadow: 0 2px 14px rgba(0,0,0,.06); }
+.ticket-panel .receipt-head { border-bottom: 1px dashed var(--edge); }
+.invoice { position: relative; margin: -34px 10px 0; box-shadow: 0 20px 44px rgba(0,0,0,.16); z-index: 2; }
+@media (max-width: 1000px) { .invoice { margin: 0; } }
+
+@media (max-width: 720px) {
+  .app { grid-template-columns: minmax(0, 1fr); background: transparent; }
+  .content, .side.rail { grid-column: 1; grid-row: auto; }
+  .side.rail { position: static; flex-direction: row; padding: 8px 10px; }
+  .rail-toggle { display: none; }
+  .rail nav { flex-direction: row; width: auto; gap: 6px; }
+  .rail nav button { width: auto; height: 40px; padding: 0 12px; border-radius: 99px; background: transparent; box-shadow: none; color: var(--muted); }
+  .rail nav button.on { color: var(--active-text); }
+  .rail nav button .lbl { display: inline; }
+  .top { padding-left: 10px; }
+  main:has(.pos) { margin: 0 8px; }
+  .catalog { padding: 14px; border-radius: 22px; }
+}

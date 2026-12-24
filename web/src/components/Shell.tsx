@@ -40,8 +40,8 @@ function NavButton({ item }: { item: Item }) {
   const alerts = useStore((s) => s.alertCount);
   if (!allowed) return null;
   return (
-    <button data-tab={item.tab} className={tab === item.tab ? 'on' : ''} onClick={() => useStore.getState().setTab(item.tab)}>
-      {item.icon}{item.label}
+    <button data-tab={item.tab} title={item.label} aria-label={item.label} className={tab === item.tab ? 'on' : ''} onClick={() => useStore.getState().setTab(item.tab)}>
+      {item.icon}<span className="lbl">{item.label}</span>
       {item.tab === 'alertas' && alerts > 0 && <span className="count">{alerts}</span>}
     </button>
   );
@@ -145,14 +145,16 @@ export function Shell() {
   const tab = useStore((s) => s.tab);
   const shift = useStore((s) => s.shift);
   const bizName = useStore((s) => s.settings?.business_name);
+  const [railOpen, setRailOpen] = useState(false);
   return (
     <div className="app">
-      <aside className="side">
+      <aside className={`side rail ${railOpen ? 'open' : ''}`} onMouseLeave={() => setRailOpen(false)}>
         <div className="logo">
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#ffc933" /><path d="M6 7l6 11 6-11" fill="none" stroke="#2a2f3a" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
           <span>Ventax</span>
         </div>
-        <nav>{GROUPS.map((g) => <Group key={g.name} g={g} />)}</nav>
+        <button type="button" className="rail-toggle" aria-expanded={railOpen} aria-label={railOpen ? 'Ocultar menú' : 'Mostrar menú'} onClick={() => setRailOpen((o) => !o)}>{railOpen ? '›' : '‹'}</button>
+        <nav onClick={() => setRailOpen(false)}>{GROUPS.map((g) => <Group key={g.name} g={g} />)}</nav>
         <div className="biz muted">{bizName}</div>
       </aside>
       <div className="content">
