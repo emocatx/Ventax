@@ -55,6 +55,8 @@ function Money({ value }: { value: number }) {
   return <>{money(shown)}</>;
 }
 
+const FAV = '♥ Favoritos';
+
 function Thumb({ p }: { p: Product }) {
   return p.image
     ? <span className="thumb"><img src={p.image} alt="" onError={(e) => e.currentTarget.remove()} /></span>
@@ -71,6 +73,8 @@ export function Cobro() {
   const canDiscount = useCan('descuentos');
   const [products, setProducts] = useState<Product[]>([]);
   const [cat, setCat] = useState('Todos');
+  const [favs, setFavs] = useState<number[]>(() => { try { return JSON.parse(localStorage.getItem('ventax_favs') ?? '[]') as number[]; } catch { return []; } });
+  const toggleFav = (id: number) => setFavs((f) => { const n = f.includes(id) ? f.filter((x) => x !== id) : [...f, id]; try { localStorage.setItem('ventax_favs', JSON.stringify(n)); } catch { /* sin almacenamiento */ } return n; });
   const [kg, setKg] = useState<Product | null>(null);
   const [discOpen, setDiscOpen] = useState(false);
   const [payMethod, setPayMethod] = useState<Method | null>(null);
@@ -111,10 +115,11 @@ export function Cobro() {
     })();
   }, [submitted, pick, st, canProducts]);
 
-  const cats = useMemo(() => ['Todos', ...new Set(products.map((p) => p.category).filter(Boolean))], [products]);
-  const shown = products.filter((p) => cat === 'Todos' || p.category === cat);
+  const cats = useMemo(() => ['Todos', FAV, ...new Set(products.map((p) => p.category).filter(Boolean))], [products]);
+  const shown = products.filter((p) => cat === 'Todos' || (cat === FAV ? favs.includes(p.id) : p.category === cat));
   const t = cartTotals(cart, discount);
   const business = useStore((x) => x.settings?.business_name) ?? 'VENTAX';
+  const userName = useStore((x) => x.user?.name) ?? '';
 
   // ¿cambió algún precio mientras el producto estaba en el ticket?
   const startPay = async (m: Method) => {
@@ -149,7 +154,10 @@ export function Cobro() {
 
   return (
     <>
-      <Title text="Cobro" sub={`Turno${shift.shift_name ? ' ' + shift.shift_name : ''} de ${shift.cashier} desde las ${shift.opened_at.slice(11, 16)}`} />
+      <div className="menu-head">
+        <h1>Menú <i>{business}</i></h1>
+        <p>Hola, <b>{userName}</b>. <i>Listo para vender.</i> <span className="muted">Turno{shift.shift_name ? ' ' + shift.shift_name : ''} de {shift.cashier} desde las {shift.opened_at.slice(11, 16)}</span></p>
+      </div>
       <div className="pos">
         <div className="catalog">
           <div className="cats" role="tablist" aria-label="Categorías">
@@ -157,10 +165,11 @@ export function Cobro() {
               <button key={c} role="tab" aria-selected={c === cat} className={c === cat ? 'on' : ''} onClick={() => setCat(c)}>{c}</button>
             ))}
           </div>
-          <h2 className="cat-title">{cat === 'Todos' ? 'Todos los productos' : cat} <small>{shown.length}</small></h2>
+          <h2 className="cat-title">{cat === 'Todos' ? 'Todos los productos' : cat === FAV ? 'Tus favoritos' : cat} <small>{shown.length}</small></h2>
           <div className="results">
             {shown.map((p, i) => (
-              <motion.button key={p.id} className="prod" onClick={() => pick(p)} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2, delay: Math.min(i, 14) * 0.015 }} whileHover={{ y: -3 }} whileTap={{ scale: 0.97 }}>
+              <div className="pwrap" key={p.id}>
+                <motion.button className="prod" onClick={() => pick(p)} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2, delay: Math.min(i, 14) * 0.015 }} whileHover={{ y: -3 }} whileTap={{ scale: 0.97 }}>
                 <Thumb p={p} /><span className={`dot ${p.level}`} title={`Existencias: ${qtyFmt(p.stock)} ${UNIT[p.unit]}`} />
                 <span className="pn">{p.name}</span>
                 <span className="psub">{p.category || 'General'} · {qtyFmt(p.stock)} {UNIT[p.unit]}</span>
@@ -169,20 +178,20 @@ export function Cobro() {
                   <span className="plus" aria-hidden="true">+</span>
                 </span>
               </motion.button>
+                <button type="button" className={`heart ${favs.includes(p.id) ? 'on' : ''}`} aria-pressed={favs.includes(p.id)} aria-label={favs.includes(p.id) ? `Quitar ${p.name} de favoritos` : `Agregar ${p.name} a favoritos`} onClick={() => toggleFav(p.id)}>{favs.includes(p.id) ? '♥' : '♡'}</button>
+              </div>
             ))}
-            {!shown.length && <p className="muted">Sin resultados. Agrega productos en Catálogo.</p>}
+            {!shown.length && <p className="muted">{cat === FAV ? 'Toca el corazón de un producto para tenerlo aquí.' : 'Sin resultados. Agrega productos en Catálogo.'}</p>}
           </div>
         </div>
 
         <TicketShell wide={wide} open={sheet} setOpen={setSheet} count={cart.reduce((s, l) => s + (l.product.unit === 'pieza' ? l.qty : 1), 0)} total={t.total} onPay={() => void startPay('efectivo')}>
           <div className="receipt-head">
             <b className="rb">{business}</b>
-            <span className="rs">Ticket #{nextNo} · {new Date().toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
-            <span className="rs">Cajero: {shift.cashier}</span>
+            <span className="rs">Ticket #{nextNo} · {new Date().toLocaleDateString('es-MX', { day: '2-digit', month: 'short' })} · Cajero: {shift.cashier}</span>
             <button className="ghost rv" onClick={() => st().clearCart()}>Vaciar</button>
           </div>
-          <div className="order-label">Pedido</div>
-          <div className="cart">
+                    <div className="cart">
             <AnimatePresence initial={false}>
               {cart.map((l) => (
                 <motion.div key={l.product.id} layout="position" className="line" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.18 }}>
@@ -200,17 +209,33 @@ export function Cobro() {
             </AnimatePresence>
             {!cart.length && <div className="empty">Escanea o toca un producto</div>}
           </div>
-          {cart.length > 0 && (
-            <div className="sums">
-              <div className="srow"><span>Subtotal</span><span>{money(t.gross)}</span></div>
-              {t.discount > 0 && <div className="srow disc"><span>Descuento ({discount?.reason})</span><span>−{money(t.discount)}</span></div>}
-              <div className="srow muted"><span>IVA incluido</span><span>{money(t.tax)}</span></div>
+          <div className="invoice">
+            <div className="inv-top">
+              <div><b>Factura</b></div>
+              <span className={`inv-chip ${cart.length ? 'pending' : ''}`}>{cart.length ? 'Pendiente' : 'Vacío'}</span>
             </div>
-          )}
-          <div className="totalbar"><div className="muted"><span>{qtyFmt(cart.reduce((s, l) => s + (l.product.unit === 'pieza' ? l.qty : 1), 0))}</span> artículos</div><div className="total"><Money value={t.total} /></div></div>
-          <div className="pay-label">Método de pago</div>
-          <div className="payquick">
-            {(['efectivo', 'tarjeta', 'transferencia'] as Method[]).map((m) => <button key={m} onClick={() => void startPay(m)}>{m === 'transferencia' ? 'Transferencia' : m[0].toUpperCase() + m.slice(1)}</button>)}
+            {cart.length > 0 && (
+              <div className="inv-items" aria-label="Artículos del ticket">
+                {cart.slice(0, 5).map((l) => <span key={l.product.id} className="inv-thumb" style={l.product.image ? undefined : tint(l.product.category)} title={l.product.name}>{l.product.image ? <img src={l.product.image} alt="" /> : initials(l.product.name)}</span>)}
+                {cart.length > 5 && <span className="inv-more">+{cart.length - 5}</span>}
+                <span className="inv-n">{(() => { const n = cart.reduce((s, l) => s + (l.product.unit === 'pieza' ? l.qty : 1), 0); return `${qtyFmt(n)} ${n === 1 ? 'artículo' : 'artículos'}`; })()}</span>
+              </div>
+            )}
+            {cart.length > 0 && (
+              <div className="sums">
+                <div className="srow"><span>Subtotal</span><span>{money(t.gross)}</span></div>
+                {t.discount > 0 && <div className="srow disc"><span>Descuento ({discount?.reason})</span><span>−{money(t.discount)}</span></div>}
+                <div className="srow muted"><span>IVA incluido</span><span>{money(t.tax)}</span></div>
+              </div>
+            )}
+            <div className="inv-bottom">
+              <div className="inv-total"><small>Total</small><b><Money value={t.total} /></b></div>
+              <div className="inv-pay"><small>Método de pago</small>
+                <div className="payquick">
+                  {(['efectivo', 'tarjeta', 'transferencia'] as Method[]).map((m) => <button key={m} onClick={() => void startPay(m)}>{m === 'transferencia' ? 'Transfer.' : m[0].toUpperCase() + m.slice(1)}</button>)}
+                </div>
+              </div>
+            </div>
           </div>
           <motion.button className="primary big" id="payBtn" whileTap={{ scale: 0.98 }} onClick={() => void startPay('efectivo')}>{cart.length ? `Cobrar ${money(t.total)}` : 'Cobrar (F9)'}</motion.button>
           <div className="row">

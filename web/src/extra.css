@@ -134,3 +134,44 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   .prod .psub { display: none; }
   .prod .plus { width: 30px; height: 30px; }
 }
+
+/* ===== Saludo, favoritos y tarjeta de factura (cobro) ===== */
+.menu-head { margin: 0 0 14px; }
+.menu-head h1 { font-size: 30px; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; }
+.menu-head h1 i { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-style: italic; letter-spacing: -.01em; }
+.menu-head p { margin: 4px 0 0; font-size: 14px; }
+.menu-head p i { font-family: Georgia, "Times New Roman", serif; }
+.pwrap { position: relative; min-width: 0; }
+.pwrap > .prod { width: 100%; }
+.heart { position: absolute; top: 10px; left: 10px; z-index: 2; width: 34px; height: 34px; min-height: 0; padding: 0; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .82); color: var(--muted); font-size: 18px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; backdrop-filter: blur(4px); }
+:root[data-theme="dark"] .heart { background: rgba(24, 27, 33, .8); }
+.heart:hover { background: var(--sheet); color: #e5484d; }
+.heart.on { color: #e5484d; }
+
+.invoice { background: var(--sheet); border-radius: 26px; padding: 16px 16px 14px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 10px; }
+.invoice .sums, .invoice .totalbar { background: transparent; box-shadow: none; padding: 0; border-radius: 0; }
+.inv-top { display: flex; justify-content: space-between; align-items: center; }
+.inv-top b { font-size: 18px; font-weight: 800; letter-spacing: -.01em; display: block; }
+.inv-top small { color: var(--muted); font-size: 12px; }
+.inv-chip { display: inline-flex; align-items: center; padding: 6px 14px; border-radius: 99px; font-size: 12px; font-weight: 700; background: var(--panel); color: var(--muted); }
+.inv-chip.pending { background: #ff9d2e; color: #fff; }
+.inv-items { display: flex; align-items: center; gap: 6px; }
+.inv-thumb { width: 38px; height: 38px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; overflow: hidden; flex: none; }
+.inv-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.inv-more { width: 38px; height: 38px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: var(--panel); font-size: 12px; font-weight: 700; }
+.inv-n { margin-left: auto; font-size: 12px; color: var(--muted); }
+.inv-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.inv-bottom small { display: block; font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 2px; }
+.inv-total b { font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
+.inv-pay { flex: 1 1 190px; min-width: 0; }
+.inv-pay .payquick { gap: 6px; }
+.inv-pay .payquick button { min-height: 38px; padding: 0 8px; font-size: 12px; background: var(--panel); box-shadow: none; }
+.inv-pay .payquick button:hover { background: var(--accent); color: #2a2f3a; }
+@media (max-width: 720px) { .menu-head h1 { font-size: 24px; } .heart { width: 30px; height: 30px; font-size: 16px; } }
+
+/* compacto: que el botón Cobrar quede a la vista en tablet */
+.receipt-head { padding: 10px 16px 8px; border-radius: 22px; }
+.receipt-head .rb { font-size: 16px; }
+.cart { max-height: 28vh; border-radius: 18px; }
+.invoice { gap: 8px; padding: 14px 14px 12px; }
+.inv-total b { font-size: 28px; }
