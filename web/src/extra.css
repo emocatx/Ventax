@@ -84,3 +84,53 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .scanner-msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; font-size: 15px; line-height: 1.5; }
 .scanner-msg.err { background: rgba(0, 0, 0, .8); }
 .scanner-foot { padding: 10px 14px; font-size: 14px; text-align: center; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+
+/* ================= Nuevo diseño del cobro (tablet y celular) =================
+   Filtros en píldora, tarjetas con foto grande y botón +, ticket como recibo con el método de pago abajo. */
+.cats { gap: 8px; padding: 2px 2px 12px; }
+.cats button { min-width: 0; flex-direction: row; align-items: center; padding: 0 20px; min-height: 42px; border-radius: 99px; border: 0; background: var(--panel); color: var(--text); font-weight: 600; font-size: 14px; white-space: nowrap; }
+.cats button:hover { background: var(--tile); }
+.cats button.on { background: var(--active); color: var(--active-text); border: 0; }
+.cat-title { margin: 6px 2px 16px; font-size: 30px; font-weight: 700; letter-spacing: -.03em; line-height: 1.1; }
+.cat-title small { font-size: 14px; font-weight: 600; color: var(--muted); letter-spacing: 0; margin-left: 4px; }
+
+.results { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 20px 16px; }
+.prod { padding: 0 0 4px; gap: 4px; background: transparent; box-shadow: none; border-radius: 26px; }
+.prod:hover { background: transparent; box-shadow: none; }
+.prod .thumb { aspect-ratio: 1 / .92; border-radius: 24px; font-size: 32px; box-shadow: var(--shadow-sm); margin-bottom: 8px; }
+.prod .pn { font-size: 15px; font-weight: 700; padding: 0 4px; min-height: 0; line-height: 1.25; }
+.prod .psub { padding: 0 4px; font-size: 12px; color: var(--muted); line-height: 1.3; }
+.prod .pf { padding: 6px 4px 0; }
+.prod .price { font-size: 16px; font-weight: 700; }
+.prod .plus { width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--panel); font-size: 20px; font-weight: 500; line-height: 1; flex: none; transition: background .15s, color .15s; }
+.prod:hover .plus, .prod:active .plus { background: var(--accent); color: #2a2f3a; }
+.prod .dot { top: 14px; right: 14px; }
+
+.ticket-panel { padding: 0; background: transparent; gap: 10px; max-height: calc(100vh - 100px); overflow: hidden; }
+.ticket-panel > * { flex: none; }
+.ticket-panel > .cart { flex: 0 1 auto; }
+.receipt-head { position: relative; background: var(--sheet); border-radius: 26px 26px 6px 6px; padding: 14px 18px 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; box-shadow: var(--shadow-sm); }
+.receipt-head .rb { font-size: 19px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.receipt-head .rs { font-size: 12px; color: var(--muted); }
+.receipt-head .rv { position: absolute; top: 10px; right: 10px; min-height: 30px; padding: 0 12px; font-size: 12px; }
+.order-label { margin: 2px 6px -4px; font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.cart { border-radius: 8px 8px 26px 26px; box-shadow: var(--shadow-sm); min-height: 96px; max-height: 34vh; overflow: auto; }
+.sums, .totalbar { background: var(--sheet); margin: 0; padding-left: 18px; padding-right: 18px; box-shadow: var(--shadow-sm); }
+.sums { border-radius: 20px 20px 0 0; padding-top: 12px; padding-bottom: 4px; }
+.totalbar { border-top: 0; padding-top: 10px; padding-bottom: 14px; border-radius: 0 0 20px 20px; }
+.total { font-size: 32px; }
+.pay-label { margin: 4px 6px -6px; font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.payquick { gap: 8px; }
+.payquick button { min-height: 46px; border-radius: 99px; border: 0; background: var(--sheet); box-shadow: var(--shadow-sm); font-weight: 600; font-size: 13px; }
+.payquick button:hover { background: var(--accent); color: #2a2f3a; }
+#payBtn { border-radius: 99px; min-height: 54px; font-size: 17px; font-weight: 700; background: var(--accent); color: #2a2f3a; border-color: var(--accent); }
+#payBtn:hover { background: var(--accent); opacity: .92; }
+.sheet .ticket-panel { padding: 4px 14px 14px; overflow: auto; max-height: none; }
+
+@media (max-width: 720px) {
+  .cat-title { font-size: 24px; }
+  .results { gap: 18px 12px; }
+  .prod .thumb { border-radius: 22px; font-size: 32px; }
+  .prod .psub { display: none; }
+  .prod .plus { width: 30px; height: 30px; }
+}

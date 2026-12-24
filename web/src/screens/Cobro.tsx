@@ -114,6 +114,7 @@ export function Cobro() {
   const cats = useMemo(() => ['Todos', ...new Set(products.map((p) => p.category).filter(Boolean))], [products]);
   const shown = products.filter((p) => cat === 'Todos' || p.category === cat);
   const t = cartTotals(cart, discount);
+  const business = useStore((x) => x.settings?.business_name) ?? 'VENTAX';
 
   // ¿cambió algún precio mientras el producto estaba en el ticket?
   const startPay = async (m: Method) => {
@@ -151,21 +152,21 @@ export function Cobro() {
       <Title text="Cobro" sub={`Turno${shift.shift_name ? ' ' + shift.shift_name : ''} de ${shift.cashier} desde las ${shift.opened_at.slice(11, 16)}`} />
       <div className="pos">
         <div className="catalog">
-          <div className="cats">
+          <div className="cats" role="tablist" aria-label="Categorías">
             {cats.map((c) => (
-              <button key={c} className={c === cat ? 'on' : ''} onClick={() => setCat(c)}>
-                <b>{c}</b><small>{c === 'Todos' ? products.length : products.filter((p) => p.category === c).length} productos</small>
-              </button>
+              <button key={c} role="tab" aria-selected={c === cat} className={c === cat ? 'on' : ''} onClick={() => setCat(c)}>{c}</button>
             ))}
           </div>
+          <h2 className="cat-title">{cat === 'Todos' ? 'Todos los productos' : cat} <small>{shown.length}</small></h2>
           <div className="results">
             {shown.map((p, i) => (
               <motion.button key={p.id} className="prod" onClick={() => pick(p)} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2, delay: Math.min(i, 14) * 0.015 }} whileHover={{ y: -3 }} whileTap={{ scale: 0.97 }}>
                 <Thumb p={p} /><span className={`dot ${p.level}`} title={`Existencias: ${qtyFmt(p.stock)} ${UNIT[p.unit]}`} />
                 <span className="pn">{p.name}</span>
+                <span className="psub">{p.category || 'General'} · {qtyFmt(p.stock)} {UNIT[p.unit]}</span>
                 <span className="pf">
                   <span className="price">{money(p.price)}{p.unit !== 'pieza' && <small className="muted"> /{UNIT[p.unit]}</small>}</span>
-                  <span className="pill" style={tint(p.category)}>{p.category || 'General'}</span>
+                  <span className="plus" aria-hidden="true">+</span>
                 </span>
               </motion.button>
             ))}
@@ -174,7 +175,13 @@ export function Cobro() {
         </div>
 
         <TicketShell wide={wide} open={sheet} setOpen={setSheet} count={cart.reduce((s, l) => s + (l.product.unit === 'pieza' ? l.qty : 1), 0)} total={t.total} onPay={() => void startPay('efectivo')}>
-          <div className="tp-head"><div><b>TICKET #{nextNo}</b><small>Cajero: {shift.cashier}</small></div><button className="ghost" onClick={() => st().clearCart()}>Vaciar</button></div>
+          <div className="receipt-head">
+            <b className="rb">{business}</b>
+            <span className="rs">Ticket #{nextNo} · {new Date().toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
+            <span className="rs">Cajero: {shift.cashier}</span>
+            <button className="ghost rv" onClick={() => st().clearCart()}>Vaciar</button>
+          </div>
+          <div className="order-label">Pedido</div>
           <div className="cart">
             <AnimatePresence initial={false}>
               {cart.map((l) => (
@@ -201,6 +208,7 @@ export function Cobro() {
             </div>
           )}
           <div className="totalbar"><div className="muted"><span>{qtyFmt(cart.reduce((s, l) => s + (l.product.unit === 'pieza' ? l.qty : 1), 0))}</span> artículos</div><div className="total"><Money value={t.total} /></div></div>
+          <div className="pay-label">Método de pago</div>
           <div className="payquick">
             {(['efectivo', 'tarjeta', 'transferencia'] as Method[]).map((m) => <button key={m} onClick={() => void startPay(m)}>{m === 'transferencia' ? 'Transferencia' : m[0].toUpperCase() + m.slice(1)}</button>)}
           </div>
